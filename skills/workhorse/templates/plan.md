@@ -1,4 +1,5 @@
 ---
+# feat-NNN for a feature, bug-NNN for a bug fix (commitType: fix). Name this file after the id.
 featId: feat-NNN
 overallPlan: .harness/plans/overview.md
 status: draft
@@ -12,6 +13,22 @@ _Phase 2 sub-plan produced by the planning subagent after Phase 1's overall plan
 ## Overview
 
 One-paragraph summary: what the feature delivers, why it matters, who uses it.
+
+## Bug report
+
+**`bug-NNN` only — delete for `feat-NNN`.** States what is being fixed. One short, plain line per field; exact values, not descriptions. No story, no background.
+
+- **Bug:** Saving a todo with an emoji title returns a 500 error.
+- **Where:** `POST /api/todos` (`src/api/todos.ts`), all browsers.
+- **Steps:**
+  1. Open `/todos`.
+  2. Enter `Buy 🍎` as the title and press Save.
+- **Actual:** Toast "Something went wrong"; server logs `ER_TRUNCATED_WRONG_VALUE_FOR_FIELD`.
+- **Expected:** The todo saves and appears in the list.
+- **Cause:** `todos.title` column is `utf8`, not `utf8mb4`. _(Or: `Unknown — suspect X; first task confirms it.`)_
+- **Impact:** Any title with an emoji fails; no workaround. _(Optional.)_
+
+Acceptance criteria must include: following **Steps** now gives **Expected**.
 
 ## Acceptance criteria
 

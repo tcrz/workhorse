@@ -30,12 +30,12 @@
           },
           "featId": {
             "type": "string",
-            "pattern": "^feat-\\d+$",
-            "description": "The feature this task belongs to (e.g. feat-001). All tasks sharing a featId are part of the same feature, implement one at a time, and commit together. Every task row must have a featId."
+            "pattern": "^(feat|bug)-\\d+$",
+            "description": "The work item this task belongs to: feat-NNN for a feature, bug-NNN for a bug fix (e.g. feat-001, bug-001). Each prefix is numbered separately; bug-NNN items always commit as fix. All tasks sharing a featId are part of the same feature, implement one at a time, and commit together. Every task row must have a featId."
           },
           "name": {
             "type": "string",
-            "description": "Human-friendly, action-oriented task title — the same sentence used as the task's heading in the parent plan's Task specs (`.harness/plans/feat-NNN.md`). Reads as prose, not a slug: avoid 'Implement X module', 'Add Y component', 'Wire up Z'. See AGENTS.md **Write the task row**."
+            "description": "Human-friendly, action-oriented task title — the same sentence used as the task's heading in the parent plan's Task specs (`.harness/plans/<featId>.md`). Reads as prose, not a slug: avoid 'Implement X module', 'Add Y component', 'Wire up Z'. See AGENTS.md **Write the task row**."
           },
           "title": {
             "type": "string",
@@ -82,8 +82,8 @@
           },
           "planFile": {
             "type": "string",
-            "pattern": "^\\.harness/plans/feat-\\d+\\.md$",
-            "description": "Relative path to the feature's persisted plan file in .harness/plans/ (e.g. .harness/plans/feat-001.md). All tasks sharing a featId point to the same plan file."
+            "pattern": "^\\.harness/plans/(feat|bug)-\\d+\\.md$",
+            "description": "Relative path to the item's persisted plan file in .harness/plans/, named after its featId (e.g. .harness/plans/feat-001.md, .harness/plans/bug-001.md). All tasks sharing a featId point to the same plan file."
           }
         },
         "required": [

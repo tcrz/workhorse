@@ -57,7 +57,7 @@
     },
     "featureTypes": {
       "type": "object",
-      "description": "Proposed Conventional Commits type per feature (feat/fix/refactor/…). Keyed by featId. Editable at commit approval.",
+      "description": "Proposed Conventional Commits type per item (feat/fix/refactor/…). Keyed by featId; bug-NNN items are always fix, feat-NNN items never are. Editable at commit approval.",
       "additionalProperties": {
         "type": "string"
       }

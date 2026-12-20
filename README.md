@@ -80,7 +80,7 @@ The harness takes over from there. It asks clarifying questions, shows you a pla
 | Say | What happens |
 |---|---|
 | *"approval mode: autopilot"* (or *supervised*) | Switches mode for this repo |
-| *"all"* or *"start with feat-002"* | Picks which features to build first |
+| *"all"*, *"start with feat-002"* or *"start with bug-001"* | Picks which features to build first |
 | *"yes"* / *"changes requested"* | Approves or rejects a commit (supervised) |
 | *"stop after this one"* | Finishes the current feature, then pushes |
 | *"review feat-002 against the plan"* | Runs the Reviewer on demand |

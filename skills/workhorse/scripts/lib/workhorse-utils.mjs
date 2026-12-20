@@ -653,8 +653,10 @@ const PLAN_REQUIRED_STATUSES = new Set(['in-progress', 'verified', 'done']);
 const COMMIT_EVIDENCE_PATTERN = /^commit\s+[0-9a-f]{7,40}\s*$/i;
 // Local task id: task-NNN.
 const LOCAL_TASK_ID_PATTERN = /^task-\d+$/;
-// Feature id grouping tasks: feat-NNN.
-const FEAT_ID_PATTERN = /^feat-\d+$/;
+// Work-item id grouping tasks: feat-NNN for a feature, bug-NNN for a bug fix.
+// Each prefix keeps its own numbering; a bug-NNN item always commits as `fix`.
+const FEAT_ID_PATTERN = /^(feat|bug)-\d+$/;
+const PLAN_FILE_PATTERN = /^\.harness\/plans\/(feat|bug)-\d+\.md$/;
 
 export function extractCommitHash(evidence) {
   const match = String(evidence || '').match(/commit\s+([0-9a-f]{7,40})/i);
@@ -775,7 +777,7 @@ export function validateFeatureList(parsed, options = {}) {
     if (!featIdText) {
       errors.push(`${task.id}: missing featId (every task must belong to a feature)`);
     } else if (!FEAT_ID_PATTERN.test(featIdText)) {
-      errors.push(`${task.id}: featId "${featIdText}" must match "feat-<number>"`);
+      errors.push(`${task.id}: featId "${featIdText}" must match "feat-<number>" (feature) or "bug-<number>" (bug fix)`);
     } else {
       if (!featGroups.has(featIdText)) featGroups.set(featIdText, []);
       featGroups.get(featIdText).push(task);
@@ -897,8 +899,13 @@ export function validateFeatureList(parsed, options = {}) {
     for (const task of parsed.tasks) {
       const planFile = task.planFile != null ? String(task.planFile).trim() : '';
       if (!planFile) continue;
-      if (!/^\.harness\/plans\/feat-\d+\.md$/.test(planFile)) {
-        errors.push(`${task.id}: planFile "${planFile}" must match .harness/plans/feat-NNN.md`);
+      if (!PLAN_FILE_PATTERN.test(planFile)) {
+        errors.push(`${task.id}: planFile "${planFile}" must match .harness/plans/feat-NNN.md or .harness/plans/bug-NNN.md`);
+        continue;
+      }
+      const featIdForPlan = task.featId != null ? String(task.featId).trim() : '';
+      if (FEAT_ID_PATTERN.test(featIdForPlan) && planFile !== `.harness/plans/${featIdForPlan}.md`) {
+        errors.push(`${task.id}: planFile "${planFile}" must be named after the row's featId (.harness/plans/${featIdForPlan}.md)`);
         continue;
       }
       const planPath = path.join(repoRoot, planFile);
@@ -918,6 +925,16 @@ export function validateFeatureList(parsed, options = {}) {
             if (featIdFromRow && (!fmFeat || fmFeat[1] !== featIdFromRow)) {
               errors.push(`${task.id}: plan file "${planFile}" frontmatter featId does not match task's featId (${featIdFromRow})`);
             }
+            const fmType = frontmatterMatch[1].match(/^commitType:\s*"?([^"\s]+)"?\s*$/m)?.[1];
+            if (featIdFromRow.startsWith('bug-') && fmType && fmType !== 'fix') {
+              errors.push(`${task.id}: plan file "${planFile}" is a bug fix (${featIdFromRow}) but its commitType is "${fmType}" — bug-NNN items commit as fix`);
+            } else if (featIdFromRow.startsWith('feat-') && fmType === 'fix') {
+              warnings.push(`${task.id}: plan file "${planFile}" has commitType fix under a feature id (${featIdFromRow}) — bug fixes are planned as bug-NNN`);
+            }
+          }
+          const planItemId = task.featId != null ? String(task.featId).trim() : '';
+          if (planItemId.startsWith('bug-') && !/^## Bug report\b/m.test(planContent)) {
+            errors.push(`${task.id}: plan file "${planFile}" is a bug fix with no "## Bug report" section — document the bug itself (steps to reproduce, actual vs expected behaviour, root cause) so it is clear what is being fixed`);
           }
           if (!/^## Task specs\b/m.test(planContent)) {
             warnings.push(`${task.id}: plan file "${planFile}" has no "## Task specs" section — the task contract a fresh session implements from`);
