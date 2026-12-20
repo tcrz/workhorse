@@ -2,6 +2,15 @@
 
 Every change that should reach installed users gets a version bump here and in `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, and `skills/workhorse/metadata.json` — Claude Code keeps users on a pinned version until it changes. The self-test fails when they disagree.
 
+## 1.5.0 — 2026-12-19
+
+### Changed
+
+- **Direct, concise communication.** A new **Communication** section at the top of AGENTS.md tells the agent to lead with the point, use short sentences and plain words, be concrete, and cut filler, hedging, and repetition, without dropping facts. It covers messages, plans, progress notes, commits, PR bodies, and subagent reports. The Planner and Reviewer follow the same rule.
+- **Bug fixes get their own ids.** The planner now gives a bug fix a `bug-NNN` id instead of `feat-NNN`, with its plan at `.harness/plans/bug-NNN.md`. A bug fix is something that already exists but doesn't behave as intended or documented. Everything else stays `feat-NNN`: new behaviour, refactors, chores. Each prefix is numbered separately, so the first fix is `bug-001` however many features exist. A `bug-NNN` item always commits as `fix`. AGENTS.md defines the rule under **Work-item ids**.
+- **Bug plans document the bug.** Every `bug-NNN` plan opens with a required `## Bug report`: one short line each for the bug, where it happens, steps to reproduce, actual and expected behaviour, and cause (impact optional). Acceptance criteria must include the steps now giving the expected behaviour, and the Reviewer runs them.
+- **Validation.** `featId` accepts `feat-NNN` or `bug-NNN`, and `planFile` must be named after the row's `featId`. These are errors: a `bug-NNN` plan without a `## Bug report` section, and a `bug-NNN` plan whose `commitType` isn't `fix`. A `feat-NNN` plan with `commitType: fix` is a warning, so existing harnesses still validate.
+
 ## 1.4.0 — 2026-11-19
 
 ### Changed

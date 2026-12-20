@@ -50,7 +50,7 @@ function plansMissingAcceptanceCriteria(targetRoot) {
     return []; // no plans directory yet — nothing to warn about
   }
   return entries
-    .filter((name) => /^feat-.+\.md$/i.test(name))
+    .filter((name) => /^(feat|bug)-.+\.md$/i.test(name))
     .filter((name) => {
       try {
         return !/^##\s+Acceptance criteria\s*$/im.test(readFileSync(path.join(plansDir, name), 'utf8'));

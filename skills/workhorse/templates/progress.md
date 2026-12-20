@@ -15,7 +15,7 @@
 Only present while a feature's tasks are in flight — see AGENTS.md **Feature delivery**. Remove this section once the feature commits and every task is `done`.
 
 - **Request:** [one-line description of the original ask]
-- **featId:** [feat-NNN] — plan: `.harness/plans/feat-NNN.md`
+- **featId:** [feat-NNN | bug-NNN] — plan: `.harness/plans/<featId>.md`
 - **Feature base sha:** [hash from atomic start]
 - **Commit (pending):** `<type>: <summary>` + trailer `Tasks: task-NNN task-NNN` (see AGENTS.md **Commit message format**)
 - **[task-NNN]** [verified|in-progress|not-started|blocked] — [task name]

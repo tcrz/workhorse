@@ -9,7 +9,7 @@ featureTypes: {}
 
 # Overall plan
 
-_Phase 1 of the planning subagent — see AGENTS.md **Planning Phase**. This document is the source of truth for the whole request. Phase 2 sub-plans (per-feature) live at `.harness/plans/feat-NNN.md` and link back here._
+_Phase 1 of the planning subagent — see AGENTS.md **Planning Phase**. This document is the source of truth for the whole request. Phase 2 sub-plans (per item) live at `.harness/plans/feat-NNN.md` (features) or `.harness/plans/bug-NNN.md` (bug fixes) and link back here._
 
 _This plan always covers the full request; implementation order is decided after Phase 2 breakdown approval (see AGENTS.md **Approval gates** → Where to start), not here._
 
@@ -32,9 +32,11 @@ Replace the placeholder with a mermaid diagram of the end-to-end user/data flow 
 
 ## Feature split
 
+_Ids: `feat-NNN` for features, refactors, chores and other non-fix work; `bug-NNN` (always type `fix`) for bug fixes. Each prefix is numbered separately — see AGENTS.md **Work-item ids**._
+
 - **feat-001 — <name>** _(type: feat)_ — one paragraph describing the deliverable, who it serves, and how it's independently verifiable.
-- **feat-002 — <name>** _(type: feat)_ — …
-- **feat-003 — <name>** _(type: fix|refactor|chore|…)_ — …
+- **feat-002 — <name>** _(type: refactor|chore|…)_ — …
+- **bug-001 — <name>** _(type: fix)_ — what is broken today, what it should do instead, and how to reproduce it.
 
 ## Visual direction
 

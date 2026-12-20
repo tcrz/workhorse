@@ -347,11 +347,34 @@ try {
     expectErrors(validateFeatureList({
       ...base,
       tasks: [row({ featId: 'feat-002', status: 'in-progress', planFile: '.harness/plans/feat-001.md' })]
+    }, { repoRoot: planRoot }), /must be named after the row's featId/, 'plan file named after another item');
+    await writeFile(path.join(planRoot, '.harness', 'plans', 'feat-002.md'), '---\nfeatId: feat-001\nstatus: approved\n---\n\n## Task specs\n');
+    expectErrors(validateFeatureList({
+      ...base,
+      tasks: [row({ featId: 'feat-002', status: 'in-progress', planFile: '.harness/plans/feat-002.md' })]
     }, { repoRoot: planRoot }), /frontmatter featId does not match/, 'plan front-matter featId mismatch');
     expectErrors(validateFeatureList({
       ...base,
-      tasks: [row({ status: 'in-progress', planFile: '.harness/plans/feat-009.md' })]
+      tasks: [row({ featId: 'feat-009', status: 'in-progress', planFile: '.harness/plans/feat-009.md' })]
     }, { repoRoot: planRoot }), /does not exist/, 'missing plan file on an active row');
+
+    // Bug fixes are planned as bug-NNN and always commit as fix.
+    const bugPath = path.join(planRoot, '.harness', 'plans', 'bug-001.md');
+    const bugReport = '## Bug report\n\n- **Summary:** blank titles save\n\n';
+    await writeFile(bugPath, '---\nfeatId: bug-001\nstatus: approved\ncommitType: fix\n---\n\n## Task specs\n');
+    expectErrors(validateFeatureList({ ...base, tasks: [row({ featId: 'bug-001', status: 'in-progress', planFile: '.harness/plans/bug-001.md' })] }, { repoRoot: planRoot }), /no "## Bug report" section/, 'bug plan without a bug report');
+    await writeFile(bugPath, '---\nfeatId: bug-001\nstatus: approved\ncommitType: fix\n---\n\n' + bugReport + '## Task specs\n');
+    const bugRow = row({ featId: 'bug-001', status: 'in-progress', planFile: '.harness/plans/bug-001.md' });
+    expectOk(validateFeatureList({ ...base, tasks: [bugRow] }, { repoRoot: planRoot }), 'bug-NNN item with a fix plan');
+    expectErrors(validateFeatureList({ ...base, tasks: [row({ featId: 'bug-001', status: 'in-progress', planFile: '.harness/plans/feat-001.md' })] }, { repoRoot: planRoot }), /must be named after the row's featId/, 'bug row pointing at a feature plan');
+    expectErrors(validateFeatureList({ ...base, tasks: [row({ featId: 'fix-001' })] }), /must match "feat-<number>" \(feature\) or "bug-<number>"/, 'unknown item prefix');
+    await writeFile(bugPath, '---\nfeatId: bug-001\nstatus: approved\ncommitType: feat\n---\n\n' + bugReport + '## Task specs\n');
+    expectErrors(validateFeatureList({ ...base, tasks: [bugRow] }, { repoRoot: planRoot }), /bug-NNN items commit as fix/, 'bug item with a non-fix commit type');
+    await writeFile(planPath, '---\nfeatId: feat-001\nstatus: approved\ncommitType: fix\n---\n\n## Task specs\n');
+    const fixUnderFeat = validateFeatureList({ ...base, tasks: [row({ status: 'in-progress', planFile: '.harness/plans/feat-001.md' })] }, { repoRoot: planRoot });
+    if (!fixUnderFeat.ok || !fixUnderFeat.warnings.some((w) => /planned as bug-NNN/.test(w))) {
+      throw new Error('a fix planned under a feat-NNN id must soft-warn, not fail');
+    }
     await writeFile(planPath, '---\nfeatId: feat-001\n---\n\n# Plan\n');
     const noSpecs = validateFeatureList({ ...base, tasks: [row({ planFile: '.harness/plans/feat-001.md' })] }, { repoRoot: planRoot });
     if (!noSpecs.warnings.some((w) => /Task specs/.test(w))) {

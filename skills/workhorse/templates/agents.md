@@ -4,6 +4,18 @@
 
 <!-- harness:managed:start -->
 
+## Communication
+
+Applies to everything you write: messages to the human, plans, task rows, `progress.md`, commit messages, PR bodies, and subagent reports.
+
+- **Lead with the point.** Answer, result, or decision first; reasons after, only if needed.
+- **Short and direct.** Short sentences, everyday words. Cut filler, hedging, restating the question, and recaps of what was already said.
+- **Concrete.** Name the file, command, error, number, or behaviour. No vague words like "various issues" or "some improvements".
+- **One idea per bullet.** Use lists and tables for several items; use prose for one.
+- **Say it once.** Don't repeat a fact across sections; link or name it instead.
+- **No padding.** No greetings, praise, apologies, or closing offers. Ask one clear question when you need a decision.
+- **Short never means vague.** Keep every fact the reader needs to act.
+
 ## Startup Workflow
 
 Before writing code:
@@ -13,10 +25,10 @@ Before writing code:
 3. **Read existing project documentation if present** — `README.md`, `CONTRIBUTING.md`, `docs/` (architecture, flows, ADRs). It is the project's own source of truth; inherit its decisions instead of re-deriving them
 4. Run the baseline `node init.mjs` (cross-platform; `./init.sh` is a bash wrapper) to verify the repo is healthy
 5. Read `feature_list.json` for current task state — if any row has a `featId` and status ∈ `{in-progress, verified}`, resume that feature to completion before starting anything else (see **Feature delivery** → Resume); never commit its `verified` rows individually
-6. **Read plan files before resuming existing rows** — for every row you will work on that you did not author this session, read its `planFile` (`.harness/plans/feat-NNN.md`). The plan's **Task specs** section is the implementation contract; the row `description` is a one-line tracking label, not the spec
+6. **Read plan files before resuming existing rows** — for every row you will work on that you did not author this session, read its `planFile` (`.harness/plans/<featId>.md` — `feat-NNN.md` or `bug-NNN.md`). The plan's **Task specs** section is the implementation contract; the row `description` is a one-line tracking label, not the spec
 7. If the message is implementation work, ensure you're on a compliant **feature branch** before editing code (see **Branch Discipline**)
 8. If the message is implementation work, add/activate a task row **before** editing code (see **Request Triage**)
-9. Review recent commits: `git log --oneline -5`. If `git log @{u}..HEAD` shows **unpushed commits**, name them in one line — read each commit's `Tasks:` trailer → match task ids to rows → their `featId`; commits without a trailer are counted but unnamed (e.g. *"2 committed features not yet pushed (feat-001, feat-002) + 1 other commit"*). **Resume:** if the queue still has work, keep implementing and push at the normal triggers; if the queue is empty, run the push gate (`supervised`: ask `Push now?`). If the previous session stopped on a block or hard rail and asked whether to push, **ask again** — don't push on your own
+9. Review recent commits: `git log --oneline -5`. If `git log @{u}..HEAD` shows **unpushed commits**, name them in one line — read each commit's `Tasks:` trailer → match task ids to rows → their `featId`; commits without a trailer are counted but unnamed (e.g. *"2 committed items not yet pushed (feat-001, bug-001) + 1 other commit"*). **Resume:** if the queue still has work, keep implementing and push at the normal triggers; if the queue is empty, run the push gate (`supervised`: ask `Push now?`). If the previous session stopped on a block or hard rail and asked whether to push, **ask again** — don't push on your own
 
 If the baseline is failing, repair that first before adding new scope.
 
@@ -49,7 +61,7 @@ One branch covers the whole request (which may span several features and rows). 
 
 | Gate | `autopilot` | `supervised` (default) |
 |------|-------------|------------------------|
-| **Where to start** | Skip the ask — start the earliest feature in plan order. After each feature is **committed**, **continue the queue**; never ask the human to continue | Ask `Which feature(s) do you want to start with? (feat-NNN[, feat-NNN…] / all)`. On `all`, continue the queue after each committed feature, same as autopilot |
+| **Where to start** | Skip the ask — start the earliest feature in plan order. After each feature is **committed**, **continue the queue**; never ask the human to continue | Ask `Which item(s) do you want to start with? (feat-NNN / bug-NNN[, …] / all)`. On `all`, continue the queue after each committed feature, same as autopilot |
 | **Commit** (`Approve this commit?`) | After the verification stack passes (steps 1–4 of **Completing a feature**), present the review overview and commit **in the same turn** | Pause; commit **only** after an explicit affirmative in a later message |
 | **Push** (`Push now?`) | Skip the ask; run the push gate inline at each **push-gate invocation** (not after every feature) | Ask **once per invocation**; push only on an explicit push affirmative. `not yet` is recorded in `progress.md` and the queue continues |
 | **PR** (`Open a pull request?`) | Skip the ask; open the PR at the run's first successful push | Ask once, at the first push; open only on `yes` |
@@ -150,7 +162,20 @@ Each question: non-empty prompt, header ≤ 12 characters, 2–4 options with la
 Every implementation request is delegated to a **planning subagent** using the **Resumable Coordinator** pattern: zero context on dispatch, context preserved across resumes. **If the `workhorse-planner` subagent is available** (Workhorse plugin installed), dispatch it — its no-write tool restrictions are set in its definition, and it runs on the session's model. Otherwise spawn a general subagent with no file-editing work in its brief. Either way, **this file is the planner's rulebook**: the subagent reads the sections listed below itself, so don't paste them into the prompt.
 
 - **Phase 1 — Overall plan.** From the raw request, produce `.harness/plans/overview.md` (template: `.harness/templates/overview-plan.md` — goal, mermaid flow, feature split, cross-cutting concerns, assumptions, risks). Present it, iterate elicitation rounds, and get explicit approval (`status: draft → approved`, stamp `approvedAt`). Phase 2 does not run until approval.
-- **Phase 2 — Per-feature plans.** Produce `.harness/plans/feat-NNN.md` per feature (template: `.harness/templates/plan.md`): overview, **acceptance criteria (required)**, flow diagram, **UI design** (UI features — design source or reference research, purpose, layout, focal point, states, per `.harness/templates/ui-build.md`; with an approved design, its structural elements also become acceptance criteria, and its gaps are listed under **Design gaps**), files to touch, data flow, behaviour checks, interface contracts, **task specs**, sequencing, risks.
+- **Phase 2 — Per-feature plans.** Produce `.harness/plans/<featId>.md` per work item (`feat-NNN.md` or `bug-NNN.md`, see **Work-item ids**) (template: `.harness/templates/plan.md`): overview, **bug report (required for `bug-NNN`)**, **acceptance criteria (required)**, flow diagram, **UI design** (UI features — design source or reference research, purpose, layout, focal point, states, per `.harness/templates/ui-build.md`; with an approved design, its structural elements also become acceptance criteria, and its gaps are listed under **Design gaps**), files to touch, data flow, behaviour checks, interface contracts, **task specs**, sequencing, risks.
+
+**Work-item ids.** Every item in the feature split gets exactly one id, and the id says what kind of work it is:
+
+| Id | Use for | `commitType` |
+|----|---------|--------------|
+| `bug-NNN` | A **bug fix** — something that already exists behaves wrongly against its intended or documented behaviour (a crash, wrong output, broken flow, regression). The plan opens with a **`## Bug report`** section documenting the bug itself (see below) | always `fix` |
+| `feat-NNN` | Everything else — new behaviour, enhancements, refactors, chores, docs, tests, performance | `feat`, `refactor`, `chore`, … (never `fix`) |
+
+- Each prefix is numbered on its own, from `001`, continuing from the highest id already in `feature_list.json` and `.harness/plans/` — the first bug fix is `bug-001` even after `feat-007`.
+- The plan file, the rows' `featId`, and the plan's front-matter `featId` all use the same id: `bug-002` → `.harness/plans/bug-002.md`.
+- Changing what an item is changes its id: a "bug" that turns out to be missing behaviour is re-planned as the next `feat-NNN`, and vice versa. Never plan a fix as `feat-NNN` with `commitType: fix`.
+- **Bug report (bug-NNN only, required).** The plan opens with `## Bug report` (template: `.harness/templates/plan.md`): what's broken, where, steps to reproduce, actual vs expected behaviour, cause. One short line per field, no narrative — see **Communication**. Get the facts from the human's report and the code; ask in the elicitation form for anything only the human knows. Acceptance criteria must include "the reproduction steps now give the expected behaviour". The Reviewer runs those steps.
+- Everything else (one item at a time, one review, one commit) is the same for both. "Feature" in this file means either kind of item unless it says otherwise.
 
 **Naming.** With the plugin, the subagent is `workhorse-planner`. Without it, give a general subagent the visible label `Harness Planner` when the spawn tool has a description field; otherwise put `Role: harness-planner` at the top of the prompt. **Resume is always keyed by the subagent ID** captured at dispatch — never re-spawn by name or label.
 
@@ -189,7 +214,7 @@ Per task:
 
 - **Cross-task dedup** — no two tasks share an identical or trivially templated Summary / Objectives / Risks / How to observe.
 - **Observable** — every behavioural objective has a How-to-observe step a reviewer could actually perform locally.
-- **No pointer** — no section that reduces to "see the overview" or "see feat-NNN".
+- **No pointer** — no section that reduces to "see the overview" or "see feat-NNN" / "see bug-NNN".
 - **No title-echo** — no `Deliver: <title fragment>` openers or Summary that only paraphrases the title.
 - **No layer-mismatch** — no DB/migration language on a pure util task, no API language on a UI-only task.
 
@@ -221,10 +246,10 @@ Single-feature requests with no unconfirmed assumptions may collapse both review
 
 **Where to start (after rows are written).**
 
-- **`supervised`** — ask `Which feature(s) do you want to start with? (feat-NNN[, …] / all)`. Start only what they name; `all` drains the queue in plan order.
+- **`supervised`** — ask `Which item(s) do you want to start with? (feat-NNN / bug-NNN[, …] / all)`. Start only what they name; `all` drains the queue in plan order.
 - **`autopilot`** — start the earliest plan-order feature without asking.
 
-**Atomic start (both modes, before any code):** set the feature's first task `in-progress` → record **`featureBaseSha`** (`git rev-parse HEAD`) on every row of that feature → note `Starting feat-NNN` in `progress.md` → implement.
+**Atomic start (both modes, before any code):** set the feature's first task `in-progress` → record **`featureBaseSha`** (`git rev-parse HEAD`) on every row of that feature → note `Starting <featId>` in `progress.md` → implement.
 
 Other same-request rows stay `not-started` as the **queue**. After each feature is committed, autopilot and supervised-`all` start the next one on the same branch — never ask "continue?". A supervised subset implements only the named features.
 
@@ -235,8 +260,8 @@ Other same-request rows stay `not-started` as the **queue**. After each feature 
 3. `description` — one sentence: what "done" means — the behaviour a reviewer will see land
 4. `status` — `in-progress` (only one at a time)
 5. `dependencies` — `[]` unless blocked
-6. `featId` — the parent feature (`feat-NNN`); required on every row
-7. `planFile` — `.harness/plans/feat-NNN.md`; all rows of a feature point to the same file
+6. `featId` — the parent item: `feat-NNN` for a feature, `bug-NNN` for a bug fix (see **Work-item ids**); required on every row
+7. `planFile` — `.harness/plans/<featId>.md` (e.g. `.harness/plans/bug-001.md`); all rows of an item point to the same file
 
 **Continuation:** same request → reuse the row. New request while one is `in-progress` → finish or park the current one first.
 
@@ -295,7 +320,7 @@ The validator enforces evidence emptiness on `in-progress`/`verified`, feature-h
 
 - `feature_list.json` — task state (source of truth): `approvalMode`, `integrationBranch`, `branchPattern`, `uiLibrary`, optional `prHost`, and `tasks[]`
 - `progress.md` — session continuity log
-- `.harness/plans/` — `overview.md` (Phase 1) and `feat-NNN.md` (Phase 2, including task specs)
+- `.harness/plans/` — `overview.md` (Phase 1) and `feat-NNN.md` / `bug-NNN.md` (Phase 2, including task specs)
 - `init.mjs` — cross-platform runner: `node init.mjs` (fast gate) and `node init.mjs --build` (push quality gate); `init.sh` wraps it
 - `session-handoff.md` — optional, for larger sessions
 
@@ -352,7 +377,7 @@ In **`autopilot`**, the passing verification stack authorizes the commit — pre
 - **Out of scope / follow-ups** — anything deliberately left
 - **Explicit ask** (`supervised`) — `Approve this commit? (yes / changes requested)`
 
-**On pause:** record `Awaiting commit approval for feat-NNN` in `progress.md`.
+**On pause:** record `Awaiting commit approval for <featId>` in `progress.md`.
 
 **Approval semantics:**
 
@@ -370,7 +395,7 @@ In **`autopilot`**, the passing verification stack authorizes the commit — pre
 Tasks: task-001 task-002
 ```
 
-- **Subject** — types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `perf`, `build`, `ci`, `style`, `revert`. Summary ≤ 72 chars. The plan's front-matter `commitType` proposes the type; the human may edit it.
+- **Subject** — types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `perf`, `build`, `ci`, `style`, `revert`. Summary ≤ 72 chars. The plan's front-matter `commitType` proposes the type; the human may edit it. A `bug-NNN` item is always `fix` — if the human wants another type, it isn't a bug fix: re-plan it as a `feat-NNN`.
 - **Body** — one blank line after the subject; max 300 characters.
 - **Trailer** — `Tasks: <id> <id> …` on its own last line, every task id in the feature, space-separated.
 - **Fix commits without a trailer** — remediation commits at the push gate and CI fixes describe the fix and carry **no** `Tasks:` trailer; they are never feature evidence.
@@ -498,7 +523,7 @@ Run these with read-only git around them — P.3 already pushed; never commit or
 
 ### Updating (later pushes)
 
-Later pushes land in the same PR. Regenerate the body to include every feature delivered so far and update it. Record `PR #<n> — feat-001, feat-002 included`. Never open a second PR.
+Later pushes land in the same PR. Regenerate the body to include every feature delivered so far and update it. Record `PR #<n> — feat-001, bug-001 included`. Never open a second PR.
 
 ### No host
 
@@ -530,7 +555,7 @@ A bare "review this" is ambiguous — ask whether they mean acceptance, PR state
 ### Rail invocation
 
 - **Diff** — `git diff HEAD` (all uncommitted work). If the feature already has commits (a remediation from a prior cycle), add `git diff <featureBaseSha>..HEAD`. A clean working tree is not a no-op. Never `git diff <integrationBranch>...HEAD` — it drags in earlier features on the branch.
-- **Criteria** — the plan's `## Acceptance criteria` plus every task's Objectives in `## Task specs`; each task's **How to observe** steps tell the Reviewer how to exercise them. For UI features, also the plan's **UI design** section and the checks under *What the Reviewer checks* in `.harness/templates/ui-build.md` — missing states and accessibility basics are `fail`; structural departures from an approved design fail through their acceptance criteria; recorded **Design departures** are not findings; everything else (cosmetic departures, craft rules) is a `warn` convention finding.
+- **Criteria** — the plan's `## Acceptance criteria` plus every task's Objectives in `## Task specs`; each task's **How to observe** steps tell the Reviewer how to exercise them. For a `bug-NNN` item, also the plan's `## Bug report`: follow its **Steps to reproduce** and confirm the **Actual behaviour** is gone and the **Expected behaviour** happens — a bug that still reproduces is `fail`. For UI features, also the plan's **UI design** section and the checks under *What the Reviewer checks* in `.harness/templates/ui-build.md` — missing states and accessibility basics are `fail`; structural departures from an approved design fail through their acceptance criteria; recorded **Design departures** are not findings; everything else (cosmetic departures, craft rules) is a `warn` convention finding.
 - **On `fail`** — map failing criteria to rows, reopen them (`verified` → `in-progress`), fix, re-run the fast gate, then **resume the same Reviewer** for a scoped re-review (below). `autopilot`: show the first `fail` report before remediating. `supervised`: ask `Fix review findings and re-run? (yes / not yet)`. Cap 2 cycles, then `blocked`. **A `fail` is never committed over** — there is no `push anyway` at review.
 - **Scoped re-review.** A remediation round re-checks only what the fix could have changed. Send the Reviewer the files you changed since its last report and the criteria it reported `fail` or `unconfirmed`. It re-checks those criteria, plus every criterion observed through a changed file — the files its `how` line cites, or the screen, endpoint, or module it was exercised on — and every criterion touching a file the plan's **Files to touch** table connects to a changed file. Earlier `pass` results for everything else carry over as `evidence: carried`. If the fix touched shared code — a layout, router, store, API client, global styles, config, or a dependency — or you can't say which files changed, re-run the full review instead. A re-review after the human changed a criterion re-checks that criterion and anything the scope rule above adds.
 - **Reviewer wrong?** If the human disagrees with a `fail`, the criterion is what's wrong: update the plan's acceptance criteria or task objectives with the human's explicit agreement, note the change in `progress.md`, and re-run the review. Never edit a criterion on your own to make a review pass.
@@ -547,7 +572,7 @@ When the review returns behavioural criteria as `unconfirmed` (the app would not
 
 ### Resolve the target (at will)
 
-1. The human named a `feat-NNN`, task ids, or paths → that scope.
+1. The human named a `feat-NNN` or `bug-NNN`, task ids, or paths → that scope.
 2. Otherwise the most recently **committed** feature (all rows `done` with evidence). Say which rule picked it.
 3. Nothing committed → ask one short question.
 
@@ -611,7 +636,7 @@ Anything failing one rule is dropped — not downgraded, not rephrased as a sugg
 
 ```text
 verdict: pass | gaps | fail
-featId: feat-NNN
+featId: feat-NNN | bug-NNN
 scope: <paths or summary>
 summary: <2–4 sentences of judgment: state of the work, can it ship, where risk sits, what the verdict rests on>
 criteriaChecked: <total>/<total>
@@ -643,7 +668,7 @@ droppedMinor?: <count>
 ## End of Session
 
 1. Run `node init.mjs` (fast gate)
-2. Complete or park active features (`blocked` with notes in `progress.md`); if paused at commit approval, record `Awaiting commit approval for feat-NNN` (not `blocked`)
+2. Complete or park active features (`blocked` with notes in `progress.md`); if paused at commit approval, record `Awaiting commit approval for <featId>` (not `blocked`)
 3. Run `workhorse-validate.mjs --target .` when available; fix tier-1 errors
 4. Update `progress.md` — **Blockers**, **Next Step**, and the **Before pushing** sentence if the push gate hasn't run
 5. If committed features are unpushed and **no stop is awaiting the human**, push them: `autopilot` runs the push gate; `supervised` asks `Push now?` once for the batch
