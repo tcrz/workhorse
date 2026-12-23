@@ -1,0 +1,65 @@
+# Publishes a GitHub release whenever main carries a version that has no release yet.
+# Bump the version (three manifests + CHANGELOG.md, enforced by the self-test) and merge:
+# this tags v<version> on the merge commit and uses that version's changelog entry as notes.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Self-test (also checks manifest and changelog versions agree)
+        run: node skills/workhorse/scripts/self-test.mjs
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(node -p "require('./.claude-plugin/plugin.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "v$version is already released — nothing to do."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Extract release notes from CHANGELOG.md
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          v='${{ steps.version.outputs.version }}'
+          awk -v v="$v" 'index($0, "## " v " ")==1 {f=1; next} /^## / {if (f) exit} f' CHANGELOG.md \
+            | sed -e '/./,$!d' > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+            echo "::error::CHANGELOG.md has no entry for $v"
+            exit 1
+          fi
+
+      - name: Create release
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          v='${{ steps.version.outputs.version }}'
+          gh release create "v$v" \
+            --target "$GITHUB_SHA" \
+            --title "Workhorse $v" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
