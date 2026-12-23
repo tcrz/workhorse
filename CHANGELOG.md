@@ -1,6 +1,6 @@
 # Changelog
 
-Every change that should reach installed users gets a version bump here and in `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, and `skills/workhorse/metadata.json` — Claude Code keeps users on a pinned version until it changes. The self-test fails when they disagree.
+Every change that should reach installed users gets a version bump here and in `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, and `skills/workhorse/metadata.json` — Claude Code keeps users on a pinned version until it changes. The self-test fails when they disagree. Merging a new version to `main` publishes its GitHub release automatically (`.github/workflows/release.yml`), with that version's entry here as the notes.
 
 ## 1.5.0 — 2026-12-19
 
